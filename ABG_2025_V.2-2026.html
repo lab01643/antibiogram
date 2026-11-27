@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Antibiogram Explorer</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f5f9;--card:#fff;--ink:#1e293b;--muted:#64748b;--line:#e2e8f0;--pri:#0f766e;--pri-l:#ccfbf1;--hi:#16a34a;--mid:#f59e0b;--lo:#dc2626}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Sarabun',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+header{background:linear-gradient(135deg,#0f766e,#0e7490);color:#fff;padding:18px 24px}
+header h1{margin:0;font-size:22px}
+header .sub{opacity:.9;font-size:14px;margin-top:2px}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.stat{background:rgba(255,255,255,.15);padding:6px 12px;border-radius:10px;font-size:13px}
+.stat b{font-size:17px;margin-right:4px}
+.bar-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 24px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{border:0;background:#f1f5f9;padding:8px 14px;border-radius:999px;cursor:pointer;font:inherit;color:var(--ink)}
+.tab.active{background:var(--pri);color:#fff}
+.spacer{flex:1}
+select,input[type=text],input[type=search]{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+main{padding:18px 24px;max-width:1400px;margin:auto}
+.layout{display:grid;grid-template-columns:320px 1fr;gap:16px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+.card{background:var(--card);border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.06);padding:14px}
+.list{max-height:68vh;overflow:auto;margin-top:8px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;cursor:pointer}
+.item:hover{background:#f8fafc}
+.item.active{background:var(--pri-l)}
+.item .nm{font-style:italic}
+.item small{color:var(--muted)}
+.grp{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;margin:10px 6px 4px}
+.badge{font-size:11px;padding:2px 7px;border-radius:999px;font-weight:600;font-style:normal;white-space:nowrap}
+.gN{background:#fce7f3;color:#be185d}.gP{background:#ede9fe;color:#6d28d9}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{background:#dcfce7;color:#166534;padding:3px 9px;border-radius:999px;font-size:13px;cursor:pointer}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.filters button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px;cursor:pointer;font:inherit;font-size:13px}
+.filters button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+table{border-collapse:collapse;width:100%}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:13px;color:var(--muted);font-weight:600;background:#f8fafc}
+tr.cls td{background:#f1f5f9;font-weight:700;font-size:12px;color:var(--pri);text-transform:uppercase}
+.link{color:var(--pri);cursor:pointer;text-decoration:underline dotted}
+.cell{position:relative;min-width:120px;height:28px;background:#f1f5f9;border-radius:6px;overflow:hidden;display:flex;align-items:center;justify-content:space-between;padding:0 8px;font-size:13px}
+.cell .fill{position:absolute;left:0;top:0;bottom:0;opacity:.3}
+.cell span,.cell small{position:relative;z-index:1}
+.cell span{font-weight:700}
+.cell small{color:var(--muted)}
+.cell.hi .fill{background:var(--hi)}.cell.mid .fill{background:var(--mid)}.cell.lo .fill{background:var(--lo)}
+.cell.hi span{color:#166534}.cell.mid span{color:#92400e}.cell.lo span{color:#991b1b}
+.cell.few{outline:1px dashed #94a3b8}
+.cell.intr{background:#fee2e2;justify-content:center}
+.cell.intr span{color:#991b1b;font-size:14px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted);align-items:center}
+.dot{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.empty{color:var(--muted);text-align:center;padding:50px 10px}
+.info{background:#f0fdfa;border-left:4px solid var(--pri);padding:10px 12px;border-radius:8px;margin:8px 0}
+.warn{background:#fffbeb;border-left:4px solid var(--mid);padding:10px 12px;border-radius:8px;margin:8px 0;font-size:14px}
+.mxwrap{overflow:auto;max-height:75vh}
+table.mx{width:auto;font-size:12px}
+table.mx th.v{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;height:150px;padding:4px}
+table.mx td.c{text-align:center;width:42px;font-weight:600;border:1px solid #fff}
+table.mx td.hi{background:#bbf7d0}table.mx td.mid{background:#fde68a}table.mx td.lo{background:#fecaca}
+table.mx td.intr{background:#fee2e2;color:#991b1b;font-weight:700}
+table.mx td.few{font-style:italic;opacity:.75}
+table.mx th.org,table.mx td.org{position:sticky;left:0;background:#fff;z-index:2;white-space:nowrap;font-style:italic}
+table.mx thead th{position:sticky;top:0;z-index:3}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0}
+.kpi{background:#f8fafc;border-radius:10px;padding:10px 12px}
+.kpi b{display:block;font-size:22px;color:var(--pri)}
+.kpi small{color:var(--muted)}
+.hbar{display:grid;grid-template-columns:minmax(150px,260px) 1fr 110px;gap:10px;align-items:center;padding:4px 0;font-size:14px}
+.track{background:#f1f5f9;border-radius:6px;height:14px;overflow:hidden;min-width:60px}
+.track div{height:100%;border-radius:6px}
+.hit{font-size:12px;color:var(--pri)}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🦠 Antibiogram Explorer</h1>
+  <div class="sub" id="metaLine"></div>
+  <div class="stats" id="stats"></div>
+</header>
+
+<div class="bar-top">
+  <div class="tabs">
+    <button class="tab active" data-tab="org">ค้นหาตามเชื้อ</button>
+    <button class="tab" data-tab="drug">ค้นหาตามยา</button>
+    <button class="tab" data-tab="sp">ค้นหาตามสิ่งส่งตรวจ</button>
+    <button class="tab" data-tab="mx">ตาราง Antibiogram</button>
+  </div>
+  <div class="spacer"></div>
+  <label id="specWrap">สิ่งส่งตรวจ: <select id="spec"></select></label>
+</div>
+
+<main>
+  <!-- ORGANISM TAB -->
+  <section id="tab-org">
+    <div class="layout">
+      <div class="card">
+        <input type="search" id="qOrg" placeholder="🔍 ค้นหาชื่อเชื้อ..." style="width:100%">
+        <div class="filters" style="margin-top:8px" id="gramF">
+          <button data-g="ALL" class="on">ทั้งหมด</button>
+          <button data-g="N">Gram −</button>
+          <button data-g="P">Gram +</button>
+        </div>
+        <div class="list" id="orgList"></div>
+      </div>
+      <div class="card" id="orgDetail"></div>
+    </div>
+  </section>
+
+  <!-- DRUG TAB -->
+  <section id="tab-drug" hidden>
+    <div class="layout">
+      <div class="card">
+        <input type="search" id="qDrug" placeholder="🔍 ค้นหาชื่อยา / กลุ่มยา..." style="width:100%">
+        <div class="list" id="drugList"></div>
+      </div>
+      <div class="card" id="drugDetail"></div>
+    </div>
+  </section>
+
+  <!-- SPECIMEN TAB -->
+  <section id="tab-sp" hidden>
+    <div class="layout">
+      <div class="card">
+        <input type="search" id="qSp" placeholder="🔍 ค้นหาสิ่งส่งตรวจ หรือชื่อเชื้อ..." style="width:100%">
+        <div class="list" id="spList"></div>
+      </div>
+      <div class="card" id="spDetail"></div>
+    </div>
+  </section>
+
+  <!-- MATRIX TAB -->
+  <section id="tab-mx" hidden>
+    <div class="card">
+      <div class="row">
+        <label>สิ่งส่งตรวจ: <select id="mxSpec"></select></label>
+        <div class="filters" id="mxGram">
+          <button data-g="ALL" class="on">ทั้งหมด</button>
+          <button data-g="N">Gram −</button>
+          <button data-g="P">Gram +</button>
+        </div>
+        <div class="spacer"></div>
+        <div class="legend" id="legend2"></div>
+      </div>
+      <div class="mxwrap" id="mx"></div>
+    </div>
+  </section>
+
+  <div class="card" style="margin-top:16px">
+    <details>
+      <summary>หมายเหตุและวิธีอ่านผล</summary>
+      <div class="legend" id="legend" style="margin:10px 0"></div>
+      <ul style="font-size:14px">
+        <li><b>R (สีแดง)</b> = Intrinsic Resistance (ดื้อยาโดยธรรมชาติ ตามเกณฑ์ CLSI)</li>
+        <li><b>*N &lt; 30</b> ทดสอบน้อยกว่า 30 isolates ผลไม่มีนัยสำคัญตาม CLSI (แสดงเป็นกรอบเส้นประ)</li>
+        <li>ใช้ประกอบการเลือกยาแบบ empirical เท่านั้น ควรพิจารณาร่วมกับผลเพาะเชื้อของผู้ป่วยแต่ละราย</li>
+      </ul>
+    </details>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= DRUG DICTIONARY ================= */
+const DRUGS={
+ PEN:{n:'Penicillin',c:'Beta-lactams'}, PENM:{n:'Penicillin (by MIC)',c:'Beta-lactams'},
+ AMP:{n:'Ampicillin',c:'Beta-lactams'}, AMC:{n:'Amoxicillin/Clavulanic acid',c:'Beta-lactams'},
+ SAM:{n:'Ampicillin/Sulbactam',c:'Beta-lactams'}, TZP:{n:'Piperacillin/Tazobactam',c:'Beta-lactams'},
+ CZO:{n:'Cefazolin',c:'Beta-lactams'}, CZOU:{n:'Cefazolin (Urine)',c:'Beta-lactams'},
+ CXM:{n:'Cefuroxime (parenteral)',c:'Beta-lactams'}, CXMO:{n:'Cefuroxime (oral)',c:'Beta-lactams'},
+ SCF:{n:'Cefoperazone/Sulbactam',c:'Beta-lactams'}, CTX:{n:'Cefotaxime',c:'Beta-lactams'},
+ CAZ:{n:'Ceftazidime',c:'Beta-lactams'}, CRO:{n:'Ceftriaxone',c:'Beta-lactams'},
+ FEP:{n:'Cefepime',c:'Beta-lactams'}, OXA:{n:'Oxacillin',c:'Beta-lactams'}, FOX:{n:'Cefoxitin',c:'Beta-lactams'},
+ ETP:{n:'Ertapenem',c:'Carbapenems'}, IPM:{n:'Imipenem',c:'Carbapenems'}, MEM:{n:'Meropenem',c:'Carbapenems'},
+ CST:{n:'Colistin (by MIC)',c:'Polymyxins'},
+ CIP:{n:'Ciprofloxacin',c:'Quinolones'}, LVX:{n:'Levofloxacin',c:'Quinolones'}, NOR:{n:'Norfloxacin (Urine)',c:'Quinolones'},
+ AMK:{n:'Amikacin',c:'Aminoglycosides'}, GEN:{n:'Gentamicin',c:'Aminoglycosides'}, GEH:{n:'Gentamicin 120 µg',c:'Aminoglycosides'},
+ VAN:{n:'Vancomycin',c:'Glycopeptides'}, TEC:{n:'Teicoplanin',c:'Glycopeptides'},
+ FOS:{n:'Fosfomycin',c:'Miscellaneous'}, CLI:{n:'Clindamycin',c:'Miscellaneous'}, ERY:{n:'Erythromycin',c:'Miscellaneous'},
+ NIT:{n:'Nitrofurantoin (Urine)',c:'Miscellaneous'}, CHL:{n:'Chloramphenicol',c:'Miscellaneous'},
+ SXT:{n:'Co-trimoxazole',c:'Miscellaneous'}, TCY:{n:'Tetracycline',c:'Miscellaneous'}
+};
+const CLASS_ORDER=['Beta-lactams','Carbapenems','Polymyxins','Quinolones','Aminoglycosides','Glycopeptides','Miscellaneous','อื่นๆ'];
+const ALIAS={amoxiclav:'AMC',amoxicillinclavulanicacid:'AMC',amoxicillinclavulanate:'AMC',ampicillinsulbactam:'SAM',piperacillintazobactam:'TZP',cefoperazonesulbactam:'SCF',
+ cotrimoxazole:'SXT',trimethoprimsulfamethoxazole:'SXT',colistin:'CST',colistinbymic:'CST',penicillinbymic:'PENM',
+ cefazolina:'CZO',cefazolinu:'CZOU',cefazolinurine:'CZOU',cefuroximesodiumparenteral:'CXM',cefuroximeparenteral:'CXM',cefuroxime:'CXM',
+ cefuroximesodiumoral:'CXMO',cefuroximeoral:'CXMO',norfloxacinu:'NOR',norfloxacin:'NOR',nitrofurantoinu:'NIT',nitrofurantoin:'NIT',
+ gentamicin120g:'GEH',gentamicin120ug:'GEH',gentamicin120mcg:'GEH',gentamicinhighlevel:'GEH',ceftotaxime:'CTX'};
+
+const INTRINSIC={
+ 'klebsiella':['amp'],
+ 'proteus':['cst','nit'],
+ 'morganella':['cst','nit','tig'],
+ 'serratia':['colistin','cst','nitrofurantoin','nit','amp','czo'],
+ 'pseudomonas aeruginosa':['amp','amc','sam','czo','cxm','ctx','cro','etp','sxt','tcy','nit'],
+ 'acinetobacter baumannii':['amp','amc','czo','cxm','ctx','cro','etp','sxt'],
+ 'enterococcus':['czo','cxm','ctx','caz','cro','fep','ert','etp','ipm','mem','cli','sxt','nal']
+};
+
+function isIntrinsic(org, drugCode){
+  const k=String(org||'').toLowerCase();
+  const d=String(drugCode||'').toLowerCase();
+  for(const [pat, drugs] of Object.entries(INTRINSIC)){
+    if(k.includes(pat) && drugs.includes(d)) return true;
+  }
+  return false;
+}
+
+const TH={hi:80,mid:60};
+const DEFAULT_META={hospital:'Srisangworn Hospital',period:'Jan – Dec 2025'};
+
+const RAW=`Blood|Acinetobacter baumannii|N|32|TZP:44.4:9,CTX:0:1,CAZ:39.3:28,CRO:13.8:29,FEP:55.6:9,IPM:55.6:9,MEM:38.7:31,CST:100:9,CIP:37.5:32,LVX:40:30,AMK:56.5:23,GEN:47.8:23,SXT:33.3:24
+Blood|Aeromonas hydrophila|N|2|TZP:0:1,CAZ:100:1,CRO:100:2,FEP:100:1,FOX:0:1,ETP:100:1,IPM:0:1,MEM:50:2,CIP:100:2,LVX:100:1,AMK:100:2,GEN:100:2,SXT:100:2,TCY:100:1
+Blood|Enterobacter cloacae|N|7|TZP:100:5,SCF:100:5,CAZ:83.3:6,CRO:85.7:7,FEP:100:5,ETP:100:7,IPM:80:5,MEM:100:7,CST:80:5,CIP:85.7:7,LVX:83.3:6,AMK:100:7,GEN:100:3,SXT:100:3,TCY:100:1
+Blood|Escherichia coli|N|135|AMP:20.2:129,AMC:76.1:134,TZP:93.8:16,CZO:47.8:90,CXM:36.4:11,SCF:99.1:111,CTX:100:1,CAZ:82.4:119,CRO:68.1:135,FEP:62.5:16,FOX:94.8:116,ETP:100:123,IPM:100:16,MEM:100:133,CST:93.8:16,CIP:51.5:134,LVX:57.5:120,AMK:96.1:127,GEN:80.8:125,SXT:40.5:126,TCY:27.3:11
+Blood|Klebsiella pneumoniae|N|44|AMC:88.4:43,TZP:100:5,CZO:59.4:32,CXM:60:5,SCF:100:33,CTX:0:1,CAZ:86.5:37,CRO:79.5:44,FEP:80:5,FOX:94.7:38,ETP:100:39,IPM:100:5,MEM:100:44,CST:100:5,CIP:77.5:40,LVX:89.2:37,AMK:97.7:43,GEN:90.9:44,SXT:83.3:42,TCY:80:5
+Blood|Morganella morganii|N|2|TZP:100:1,SCF:100:1,CAZ:100:2,CRO:100:2,FEP:100:1,ETP:100:2,IPM:100:1,MEM:0:2,CIP:0:2,LVX:100:2,AMK:100:1,GEN:100:1,SXT:0:1
+Blood|Proteus mirabilis|N|8|AMP:28.6:7,AMC:85.7:7,TZP:100:1,CZO:0:4,SCF:100:7,CAZ:100:8,CRO:62.5:8,FEP:100:1,FOX:100:7,ETP:100:8,IPM:0:1,MEM:100:8,CIP:25:8,LVX:25:8,AMK:100:8,GEN:50:6,SXT:28.6:7
+Blood|Pseudomonas aeruginosa|N|6|CAZ:100:6,MEM:83.3:6,CIP:83.3:6,LVX:83.3:6
+Blood|Salmonella spp.|N|13|AMP:83.3:12,SCF:100:1,CTX:100:1,CAZ:100:2,CRO:100:13,CIP:76.9:13,LVX:100:1,SXT:100:13
+Blood|Enterococcus faecalis|P|10|PEN:100:7,AMP:100:10,VAN:100:3,TEC:100:3,ERY:0:3
+Blood|Enterococcus faecium|P|16|PEN:0:8,AMP:0:16,VAN:56.3:16,TEC:75:8,ERY:0:8
+Blood|Enterococcus spp.|P|4|PEN:50:4,AMP:50:4,VAN:100:3,ERY:100:1
+Blood|Staphylococcus aureus (all isolates)|P|39|PEN:0:2,PENM:0:4,OXA:94.9:39,CIP:91.9:37,LVX:97.1:34,GEN:94.4:36,GEN:100:4,VAN:100:4,TEC:100:4,CLI:89.2:37,ERY:86.5:37,SXT:97.2:36,TCY:50:4
+Blood|MRSA|P|2|CIP:50:2,LVX:50:2,GEN:50:2,CLI:0:2,ERY:0:2,SXT:50:2
+Blood|MSSA|P|37|PEN:0:2,PENM:0:4,OXA:100:37,CIP:94.3:35,LVX:100:32,GEN:97.1:34,VAN:100:4,TEC:100:4,CLI:94.3:35,ERY:91.4:35,SXT:100:34,TCY:50:4
+Blood|Staphylococcus, coagulase negative|P|113|PEN:33.3:6,PENM:6.3:16,OXA:41.6:113,CIP:51.9:104,LVX:55.3:85,GEN:70.5:105,VAN:100:19,TEC:100:19,CLI:47.1:104,ERY:33.3:105,SXT:53.8:104,TCY:70:20
+Blood|MRCNS|P|71|PEN:0:3,PENM:0:9,OXA:0:71,CIP:28.8:66,LVX:33.9:56,GEN:56.7:67,VAN:100:11,TEC:100:11,CLI:34.3:67,ERY:14.9:67,SXT:32.8:67,TCY:72.7:11
+Blood|MSCNS|P|49|PEN:66.7:3,PENM:12.5:8,OXA:98:49,CIP:86.7:45,LVX:88.6:35,GEN:93.3:45,VAN:100:9,TEC:100:9,CLI:72.7:44,ERY:62.2:45,SXT:86.4:44,TCY:70:10
+Blood|Streptococcus agalactiae|P|7|PEN:100:2,AMP:100:6,CTX:100:7,CRO:100:7,LVX:100:7,VAN:100:7,CLI:57.1:7,ERY:71.4:7,CHL:100:2,TCY:0:2
+Blood|Streptococcus, β-hemolytic not Group A,B,D|P|14|PEN:100:5,AMP:90.9:11,CTX:100:13,CRO:100:14,LVX:100:14,VAN:100:14,CLI:92.3:14,ERY:85.7:6,CHL:83.3:6,TCY:66.7:6
+Blood|Streptococcus pneumoniae|P|5|PENM:0:3,LVX:100:5,VAN:100:5,CLI:60:5,ERY:60:5,CHL:100:3,SXT:60:5,TCY:0:3
+Blood|Streptococcus pyogenes|P|16|PENM:100:2,AMP:93.3:15,CTX:100:15,CRO:100:16,CIP:100:16,LVX:100:16,VAN:100:16,CLI:100:16,ERY:100:16,CHL:100:2,TCY:0:2
+Blood|Streptococcus spp. Viridans Group|P|19|PENM:42.9:7,AMP:33.3:6,CTX:87.5:16,CRO:84.2:19,LVX:100:19,VAN:100:19,CLI:57.9:19,ERY:72.2:18,CHL:87.5:18
+Blood|Streptococcus suis|P|11|PENM:27.3:11,AMP:100:11,CTX:90.9:11,CRO:81.8:11,LVX:100:11,VAN:100:11,CLI:0:11,ERY:0:9,SXT:CHL:11
+Sputum|Acinetobacter baumannii|N|178|TZP:8:174,CAZ:6.8:177,CRO:2.2:178,FEP:8.6:174,IPM:8.6:174,MEM:8.4:178,CST:100:174,CIP:10.7:178,LVX:11.9:177,AMK:40:5,GEN:33.3:6,SXT:42.9:7
+Sputum|Enterobacter cloacae|N|6|TZP:100:6,SCF:100:5,CAZ:100:6,CRO:100:6,FEP:100:6,ETP:100:6,IPM:100:6,MEM:100:6,CST:100:6,CIP:100:6,LVX:100:5,AMK:100:6,GEN:100:1,SXT:100:1,TCY:100:1
+Sputum|Escherichia coli|N|21|AMP:0:16,AMC:85.7:21,TZP:94.7:19,CZO:0:15,CXMO:14.3:7,SCF:100:6,CAZ:71.4:7,CRO:28.6:21,FEP:47.4:19,FOX:100:2,ETP:100:20,IPM:100:19,MEM:100:21,CST:100:19,CIP:9.5:21,LVX:14.3:7,AMK:100:21,GEN:81.3:16,SXT:31.3:16,TCY:7.1:14
+Sputum|Klebsiella pneumoniae|N|67|AMC:86.6:67,TZP:92.4:66,CZO:0:61,CXMO:79.2:24,SCF:100:8,CAZ:75:8,CRO:74.6:67,FEP:86.4:66,ETP:100:64,IPM:95.5:66,MEM:95.5:67,CST:98.5:67,CIP:74.6:67,LVX:75:8,AMK:100:67,GEN:96.7:61,SXT:83.6:61,TCY:78.7:61
+Sputum|Pseudomonas aeruginosa|N|73|TZP:76:25,CAZ:92.6:68,FEP:87.5:24,IPM:80:25,MEM:85.3:68,CST:100:25,CIP:88.6:70,LVX:80.8:73
+Sputum|Serratia marcescens|N|2|SCF:100:1,CAZ:100:1,CRO:100:2,FEP:100:2,ETP:100:2,IPM:100:1,MEM:100:2,CST:100:2,CIP:100:1,LVX:100:2,AMK:100:1,GEN:100:1,SXT:100:1,TCY:0:1
+Sputum|Stenotrophomonas maltophilia|N|5|LVX:100:5,SXT:100:3
+Sputum|Staphylococcus aureus|P|79|PEN:0:6,PENM:9.5:21,OXA:94.9:79,CIP:93.2:73,LVX:96.4:55,GEN:100:73,VAN:100:21,CLI:93.1:72,ERY:91.7:72,SXT:98.6:73,TCY:14.3:21
+Sputum|MRSA|P|4|PENM:0:2,OXA:0:4,CIP:50:4,LVX:50:2,GEN:100:4,VAN:100:2,CLI:0:4,ERY:50:4,SXT:75:4,TCY:0:2
+Sputum|MSSA|P|75|PEN:0:6,PENM:10.5:19,OXA:100:75,CIP:95.7:69,LVX:98.1:53,GEN:100:69,VAN:100:19,CLI:98.5:68,ERY:94.1:68,SXT:100:69,TCY:15.8:19
+Sputum|Streptococcus pneumoniae|P|21|PENM:10.5:19,LVX:100:21,VAN:100:21,CLI:35:20,ERY:14.3:21,CHL:80:20,SXT:28.6:21,TCY:5:20
+Urine|Acinetobacter baumannii|N|61|TZP:14.5:55,CAZ:11.7:60,CRO:3.3:61,FEP:14.5:55,IPM:17.9:56,MEM:16.4:61,CST:100:55,CIP:14.8:61,LVX:17.5:57,AMK:16.7:6,GEN:16.7:6,SXT:33.3:6
+Urine|Enterobacter cloacae|N|21|TZP:65:20,SCF:83.3:12,CAZ:66.7:12,CRO:57.1:21,FEP:84.2:19,ETP:100:16,IPM:84.2:19,MEM:95.2:21,CST:95:20,CIP:76.2:21,LVX:50:10,AMK:90.5:21,GEN:100:21,SXT:90.9:11,TCY:80:10
+Urine|Escherichia coli|N|635|AMP:15.2:475,AMC:74.8:630,TZP:90.4:596,CZOU:2.7:478,CXMO:54.7:247,SCF:95:201,CAZ:81.2:197,CRO:61.5:631,FEP:74.6:598,FOX:83.9:31,ETP:99.8:616,IPM:98.7:598,MEM:98.7:630,CST:99.5:599,CIP:27.6:631,LVX:10.2:166,AMK:96.9:608,GEN:72.3:476,SXT:42.7:475,TCY:25.1:447
+Urine|Klebsiella pneumoniae|N|131|AMC:77.9:131,TZP:79.7:118,CZOU:2.6:114,CXMO:75:40,SCF:96.7:30,CAZ:63:27,CRO:65.6:131,FEP:80.8:120,FOX:77.8:9,ETP:100:125,IPM:95.9:121,MEM:97.7:131,CST:98.3:118,CIP:51.5:130,LVX:42.1:19,AMK:100:129,GEN:92.1:114,SXT:68.4:114,TCY:62.9:105
+Urine|Morganella morganii|N|17|TZP:100:15,SCF:93.3:15,CAZ:93.3:15,CRO:100:17,FEP:100:14,ETP:100:17,IPM:18.8:16,MEM:100:17,CIP:64.7:17,LVX:64.3:14,AMK:94.1:17,GEN:100:3,SXT:100:3,TCY:0:2
+Urine|Proteus mirabilis|N|36|AMP:11.8:17,AMC:95:20,TZP:97:33,CZOU:0:20,SCF:100:19,CAZ:89.5:19,CRO:75:36,FEP:90.9:33,ETP:100:35,IPM:12.1:33,MEM:97.2:36,CIP:50:36,LVX:76.5:17,AMK:100:35,GEN:40:20,SXT:25:20
+Urine|Pseudomonas aeruginosa|N|92|TZP:61.1:36,CAZ:65.2:89,FEP:63.9:36,IPM:61.1:36,MEM:63.3:90,CST:100:36,CIP:64.1:92,LVX:55.6:54,AMK:67.9:56
+Urine|Salmonella, Non-typhoidal|N|4|SCF:100:3,CAZ:100:3,CRO:100:4,CIP:0:4,LVX:100:2,SXT:100:2
+Urine|Enterococcus faecalis|P|173|PEN:54.2:24,AMP:98.8:172,CIP:41.3:172,LVX:33.3:24,VAN:100:173,TEC:100:147,ERY:4.7:149,SXT:6.1:147
+Urine|Enterococcus faecium|P|117|PEN:0:23,AMP:0:115,CIP:1.7:116,LVX:0:28,VAN:73.5:117,TEC:82.8:87,ERY:1.1:87,SXT:27:89
+Urine|Staphylococcus aureus|P|18|PEN:0:5,OXA:94.4:18,CIP:100:18,LVX:100:11,GEN:94.4:18,VAN:100:5,TEC:100:5,CLI:83.3:6,ERY:100:6,SXT:100:18,TCY:20:5
+Urine|MRSA|P|1|OXA:0:1,CIP:100:1,GEN:100:1,VAN:100:1,TEC:100:1,CLI:0:1,ERY:100:1,SXT:100:1,TCY:0:1
+Urine|MSSA|P|17|PEN:0:4,OXA:100:17,CIP:94.1:17,LVX:100:11,GEN:94.1:17,VAN:100:4,TEC:100:4,CLI:100:5,ERY:100:5,SXT:100:17,TCY:25:4
+Urine|Staphylococcus, coagulase negative|P|30|PEN:28.6:14,OXA:50:30,CIP:62.5:24,LVX:80:10,GEN:70.8:24,VAN:100:14,TEC:100:14,CLI:47.1:17,ERY:38.9:18,SXT:66.7:24,TCY:42.9:14
+Urine|MRCNS|P|15|PEN:0:8,OXA:0:15,CIP:33.3:12,LVX:50:4,GEN:41.7:12,VAN:100:8,TEC:100:8,CLI:12.5:8,ERY:11.1:9,SXT:41.7:12,TCY:50:8
+Urine|MSCNS|P|15|PEN:66.7:6,OXA:100:15,CIP:91.7:12,LVX:100:6,AMK:100:12,GEN:100:6,GEH:100:6,CLI:77.8:9,ERY:66.7:9,SXT:91.7:12,TCY:33.3:6
+Urine|Streptococcus, β-hemolytic not Group A,B,D|P|3|PEN:100:2,AMP:100:2,CTX:66.7:3,CRO:100:3,CIP:100:3,VAN:100:2,CHL:100:2
+Urine|Streptococcus agalactiae|P|29|PEN:93.3:15,AMP:100:28,CTX:100:21,CRO:100:24,LVX:95:20,VAN:100:29,CLI:72.2:18,ERY:75:16,CHL:100:15
+Stool/Rectal swab|Salmonella, Non-typhoidal|N|23|AMP:47.6:21,CIP:78.3:23,SXT:95:20
+Pus|Acinetobacter baumannii|N|29|TZP:15.8:19,CAZ:20.7:29,CRO:3.4:29,FEP:15.8:19,IPM:14.3:21,MEM:20.7:29,CST:100:19,CIP:20.7:29,LVX:24.1:29,AMK:57.1:7,GEN:42.9:7,SXT:14.3:7
+Pus|Aeromonas hydrophila|N|2|CAZ:100:1,CRO:100:2,FEP:100:2,ETP:100:1,IPM:0:2,MEM:0:2,CIP:100:2,LVX:100:1,AMK:100:2,GEN:100:1,SXT:100:1,TCY:100:1
+Pus|Enterobacter cloacae|N|8|TZP:71.4:7,SCF:60:5,CAZ:40:5,CRO:50:8,FEP:71.4:7,ETP:87.5:8,IPM:100:7,MEM:87.5:8,CST:100:7,CIP:75:8,LVX:60:5,AMK:87.5:8,GEN:50:4,SXT:50:4,TCY:66.7:3
+Pus|Escherichia coli|N|40|AMP:19.4:31,AMC:77.5:40,TZP:85.7:28,CZO:25.8:31,CXM:44.4:18,SCF:95:20,CAZ:86.4:22,CRO:60:40,FEP:69:29,FOX:90.9:11,ETP:97.5:40,IPM:100:30,MEM:97.5:40,CST:100:28,CIP:35:40,LVX:50:20,AMK:97.4:38,GEN:71:31,SXT:38.7:31,TCY:15.8:19
+Pus|Klebsiella pneumoniae|N|16|AMC:68.8:16,TZP:75:8,CZO:41.7:12,CXM:40:5,SCF:90:10,CAZ:80:10,CRO:75:16,FEP:75:8,FOX:85.7:7,ETP:93.8:16,IPM:87.5:8,MEM:93.8:16,CST:100:8,CIP:56.3:16,LVX:75:12,AMK:100:16,GEN:92.3:13,SXT:41.7:12,TCY:60:5
+Pus|Morganella morganii|N|3|TZP:100:2,SCF:100:3,CAZ:100:3,CRO:100:3,FEP:100:3,ETP:100:3,IPM:0:2,MEM:100:3,CIP:100:3,LVX:100:3,AMK:100:3,GEN:100:3,SXT:100:2,TCY:100:1
+Pus|Proteus mirabilis|N|12|AMP:33.3:6,AMC:75:8,TZP:100:8,CZO:16.7:6,CXM:100:2,SCF:100:10,CAZ:100:10,CRO:75:12,FEP:75:8,ETP:100:10,IPM:0:8,MEM:100:12,CIP:50:10,LVX:60:11,AMK:90.9:6,GEN:50:6,SXT:33.3:6
+Pus|Pseudomonas aeruginosa|N|20|TZP:71.4:7,CAZ:70.6:17,FEP:71.4:7,IPM:75:8,MEM:75:20,CST:100:7,CIP:75:20,LVX:63.2:19
+Pus|Serratia marcescens|N|2|CRO:100:2,FEP:100:2,ETP:100:2,IPM:100:2,MEM:100:2,CIP:100:2,AMK:100:2,GEN:100:2,SXT:0:2,TCY:0:2
+Pus|Enterococcus faecalis|P|15|PEN:80:5,AMP:100:14,VAN:100:14,TEC:100:9,ERY:11.1:9
+Pus|Enterococcus faecium|P|2|VAN:50:2,TEC:50:2,ERY:0:2
+Pus|Staphylococcus aureus|P|11|OXA:100:11,CIP:100:11,LVX:100:11,GEN:100:11,VAN:100:11,TEC:100:11,CLI:81.8:11,ERY:81.8:11,SXT:100:11,TCY:33.3:3
+Pus|Streptococcus agalactiae|P|7|PENM:100:2,AMP:100:6,CTX:100:7,CRO:100:7,LVX:100:6,VAN:100:7,CLI:57.1:7,ERY:66.7:6,CHL:100:2,TCY:33.3:3
+Pus|Streptococcus, β-hemolytic not Group A,B,D|P|3|PENM:100:2,AMP:100:2,CTX:100:3,CRO:100:3,LVX:100:3,VAN:100:3,CLI:100:2,ERY:100:2,CHL:50:2,TCY:50:2
+Pus|Streptococcus pyogenes|P|2|PENM:100:2,AMP:100:6,CTX:100:2,CRO:100:2,LVX:100:2,CIP:100:2,VAN:100:2,CLI:100:2,ERY:100:2,CHL:100:2,TCY:0:2
+Pus|Streptococcus spp. Viridans Group|P|2|CTX:100:2,CRO:100:2,LVX:100:2,VAN:100:2,CLI:100:2,ERY:100:2`;
+
+function parseRaw(raw){
+  return raw.trim().split('\n').map(l=>{
+    const [specimen,organism,gram,iso,ab]=l.split('|');const abx={};
+    ab.split(',').forEach(t=>{const [c,p,n]=t.split(':');abx[c]={p:+p,n:+n}});
+    return {specimen,organism,gram,isolates:+iso,abx};
+  });
+}
+
+/* ================= STATE ================= */
+const defaultDB=()=>({meta:{...DEFAULT_META},records:parseRaw(RAW),drugs:{},updated:null,sample:true});
+function loadDB(){try{const s=localStorage.getItem(LS_KEY);if(s)return JSON.parse(s)}catch(e){}return defaultDB()}
+let DB=loadDB();
+const ui={tab:'mx',spec:'ALL',gram:'ALL',org:null,drug:null,mxSpec:null,mxGram:'ALL',sp:null,spGram:'ALL'};
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const D=()=>({...DRUGS,...DB.drugs});
+const lvl=p=>p>=TH.hi?'hi':p>=TH.mid?'mid':'lo';
+const fmt=p=>(Math.round(p*10)/10).toString();
+const specimens=()=>[...new Set(DB.records.map(r=>r.specimen))];
+const scope=()=>ui.spec==='ALL'?DB.records:DB.records.filter(r=>r.specimen===ui.spec);
+const gramBadge=g=>`<span class="badge g${g}">${g==='P'?'Gram +':'Gram −'}</span>`;
+const clsIdx=c=>{const i=CLASS_ORDER.indexOf(c);return i<0?CLASS_ORDER.length:i};
+function orderedCodes(codes){const dd=D(),ord=Object.keys(dd);
+  return [...codes].sort((a,b)=>clsIdx(dd[a]?.c||'อื่นๆ')-clsIdx(dd[b]?.c||'อื่นๆ')||ord.indexOf(a)-ord.indexOf(b))}
+
+function cell(v, org, code){
+  if(isIntrinsic(org, code)){
+    return `<div class="cell intr" title="Intrinsic Resistance (ดื้อยาโดยธรรมชาติ)"><span>R</span></div>`;
+  }
+  if(!v) return '<span style="color:#cbd5e1">–</span>';
+  return `<div class="cell ${lvl(v.p)} ${v.n<30?'few':''}" title="${fmt(v.p)}% susceptible, n=${v.n}${v.n<30?' (N<30)':''}"><div class="fill" style="width:${v.p}%"></div><span>${fmt(v.p)}%</span><small>n=${v.n}${v.n<30?'*':''}</small></div>`;
+}
+
+const empty=m=>`<div class="empty">${m}</div>`;
+
+/* ================= RENDER ================= */
+function renderHeader(){
+  const m=DB.meta;
+  $('#metaLine').innerHTML=`Percentage of Susceptible Organisms · ${esc(m.hospital)} · ${esc(m.period)}`;
+  const orgs=new Set(DB.records.map(r=>r.organism)).size;
+  const iso=DB.records.reduce((s,r)=>s+(+r.isolates||0),0);
+  $('#stats').innerHTML=`<div class="stat"><b>${specimens().length}</b>ชนิดสิ่งส่งตรวจ</div><div class="stat"><b>${orgs}</b>ชนิดเชื้อ</div><div class="stat"><b>${Object.keys(usedCodes(DB.records)).length}</b>รายการยา</div><div class="stat"><b>${iso.toLocaleString()}</b>isolates</div>`;
+  const lg=`<span><i class="dot" style="background:#86efac"></i>≥${TH.hi}% ไวดี</span><span><i class="dot" style="background:#fcd34d"></i>${TH.mid}–${TH.hi-0.1}%</span><span><i class="dot" style="background:#fca5a5"></i>&lt;${TH.mid}%</span><span style="color:var(--lo);font-weight:700">R = Intrinsic</span><span>* N&lt;30</span>`;
+  $('#legend').innerHTML=lg;$('#legend2').innerHTML=lg;
+}
+function usedCodes(recs){const o={};recs.forEach(r=>Object.keys(r.abx).forEach(c=>o[c]=(o[c]||0)+1));return o}
+function renderSpecSel(){
+  const sp=specimens();if(ui.spec!=='ALL'&&!sp.includes(ui.spec))ui.spec='ALL';
+  $('#spec').innerHTML=`<option value="ALL">ทั้งหมด (เปรียบเทียบ)</option>`+sp.map(s=>`<option ${s===ui.spec?'selected':''}>${esc(s)}</option>`).join('');
+  if(!ui.mxSpec||!sp.includes(ui.mxSpec))ui.mxSpec=sp[0];
+  $('#mxSpec').innerHTML=sp.map(s=>`<option ${s===ui.mxSpec?'selected':''}>${esc(s)}</option>`).join('');
+}
+
+/* ----- Organism tab ----- */
+function renderOrgList(){
+  const q=$('#qOrg').value.trim().toLowerCase();const m=new Map();
+  scope().forEach(r=>{if(ui.gram!=='ALL'&&r.gram!==ui.gram)return;if(q&&!r.organism.toLowerCase().includes(q))return;
+    const o=m.get(r.organism)||{name:r.organism,gram:r.gram,iso:0,sp:0};o.iso+=+r.isolates||0;o.sp++;m.set(r.organism,o)});
+  const arr=[...m.values()].sort((a,b)=>a.gram.localeCompare(b.gram)||b.iso-a.iso);
+  let html='',last='';
+  arr.forEach(o=>{if(o.gram!==last){html+=`<div class="grp">${o.gram==='P'?'Gram-positive':'Gram-negative'}</div>`;last=o.gram}
+    html+=`<div class="item ${o.name===ui.org?'active':''}" data-org="${esc(o.name)}"><span class="nm">${esc(o.name)}</span><small>${o.iso} isolates</small></div>`});
+  $('#orgList').innerHTML=html||empty('ไม่พบเชื้อ');
+}
+function renderOrgDetail(){
+  const el=$('#orgDetail');
+  if(!ui.org){el.innerHTML=empty('👈 เลือกเชื้อจากรายการด้านซ้าย เพื่อดูความไวต่อยาแต่ละตัว');return}
+  const recs=scope().filter(r=>r.organism===ui.org);
+  if(!recs.length){el.innerHTML=empty(`ไม่มีข้อมูล <i>${esc(ui.org)}</i> ในสิ่งส่งตรวจที่เลือก`);return}
+  const dd=D();const codes=orderedCodes(new Set(recs.flatMap(r=>Object.keys(r.abx))));
+  const good=codes.filter(c=>!isIntrinsic(ui.org, c) && recs.every(r=>!r.abx[c]||r.abx[c].p>=TH.hi)&&recs.some(r=>r.abx[c])).sort((a,b)=>Math.min(...recs.filter(r=>r.abx[b]).map(r=>r.abx[b].p))-Math.min(...recs.filter(r=>r.abx[a]).map(r=>r.abx[a].p)));
+  const totalIso=recs.reduce((s,r)=>s+(+r.isolates||0),0);
+  let rows='',lastC='';
+  codes.forEach(c=>{const cl=dd[c]?.c||'อื่นๆ';if(cl!==lastC){rows+=`<tr class="cls"><td colspan="${recs.length+1}">${esc(cl)}</td></tr>`;lastC=cl}
+    rows+=`<tr><td><span class="link" data-drug="${c}">${esc(dd[c]?.n||c)}</span></td>${recs.map(r=>`<td>${cell(r.abx[c], r.organism, c)}</td>`).join('')}</tr>`});
+  el.innerHTML=`<h2><i>${esc(ui.org)}</i> ${gramBadge(recs[0].gram)}</h2>
+   <div style="color:var(--muted)">รวม ${totalIso} isolates · ${recs.map(r=>`${esc(r.specimen)} (${r.isolates})`).join(' · ')}</div>
+   ${totalIso<30?'<div class="warn">⚠ จำนวน isolates น้อยกว่า 30 ผลอาจไม่มีนัยสำคัญทางสถิติตาม CLSI</div>':''}
+   <h3>ยาที่ความไว ≥${TH.hi}%</h3><div class="chips">${good.map(c=>`<span class="chip" data-drug="${c}">${esc(dd[c]?.n||c)}</span>`).join('')||'<span style="color:var(--muted)">ไม่มี</span>'}</div>
+   <div style="overflow:auto"><table><thead><tr><th>ยาต้านจุลชีพ</th>${recs.map(r=>`<th>${esc(r.specimen)}<br><small>${r.isolates} isolates</small></th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+/* ----- Drug tab ----- */
+function renderDrugList(){
+  const q=$('#qDrug').value.trim().toLowerCase();const dd=D();const used=usedCodes(scope());
+  const codes=orderedCodes(Object.keys(dd).filter(c=>used[c]||dd[c].custom)).filter(c=>!q||dd[c].n.toLowerCase().includes(q)||dd[c].c.toLowerCase().includes(q)||c.toLowerCase().includes(q));
+  let html='',last='';
+  codes.forEach(c=>{if(dd[c].c!==last){html+=`<div class="grp">${esc(dd[c].c)}</div>`;last=dd[c].c}
+    html+=`<div class="item ${c===ui.drug?'active':''}" data-drug="${c}"><span>${esc(dd[c].n)}</span><small>${used[c]||0} เชื้อ</small></div>`});
+  $('#drugList').innerHTML=html||empty('ไม่พบยา');
+}
+function renderDrugDetail(){
+  const el=$('#drugDetail');const dd=D();
+  if(!ui.drug){el.innerHTML=empty('👈 เลือกยาจากรายการด้านซ้าย เพื่อดูว่าเชื้อแต่ละตัวไวต่อยานี้เท่าไร');return}
+  const d=dd[ui.drug]||{n:ui.drug,c:'อื่นๆ',i:''};
+  const rows=scope().filter(r=>(r.abx[ui.drug] || isIntrinsic(r.organism, ui.drug)) && (ui.gram==='ALL'||r.gram===ui.gram))
+    .sort((a,b)=>{
+      const aInt=isIntrinsic(a.organism, ui.drug), bInt=isIntrinsic(b.organism, ui.drug);
+      if(aInt!==bInt) return aInt?1:-1;
+      return (b.abx[ui.drug]?.p||0)-(a.abx[ui.drug]?.p||0);
+    });
+  const cnt={hi:0,mid:0,lo:0,intr:0};
+  rows.forEach(r=>{
+    if(isIntrinsic(r.organism, ui.drug)) cnt.intr++;
+    else cnt[lvl(r.abx[ui.drug].p)]++;
+  });
+  el.innerHTML=`<h2>💊 ${esc(d.n)}</h2><div><span class="badge" style="background:#e0f2fe;color:#075985">${esc(d.c)}</span> <code>${ui.drug}</code></div>
+   ${d.i?`<div class="info">${esc(d.i)}</div>`:''}
+   <div class="row"><div class="filters" id="dGram">${['ALL','N','P'].map(g=>`<button data-g="${g}" class="${ui.gram===g?'on':''}">${g==='ALL'?'ทั้งหมด':g==='N'?'Gram −':'Gram +'}</button>`).join('')}</div>
+   <div class="legend"><span>🟢 ${cnt.hi}</span><span>🟡 ${cnt.mid}</span><span>🔴 ${cnt.lo}</span><span style="color:var(--lo);font-weight:700">R: ${cnt.intr}</span></div></div>
+   ${rows.length?`<div style="overflow:auto"><table><thead><tr><th>เชื้อ</th><th>สิ่งส่งตรวจ</th><th>Gram</th><th>%S (n)</th></tr></thead><tbody>
+   ${rows.map(r=>`<tr><td><i class="link" data-org="${esc(r.organism)}">${esc(r.organism)}</i></td><td>${esc(r.specimen)}</td><td>${gramBadge(r.gram)}</td><td>${cell(r.abx[ui.drug], r.organism, ui.drug)}</td></tr>`).join('')}</tbody></table></div>`:empty('ไม่มีข้อมูลยานี้ในขอบเขตที่เลือก')}`;
+}
+
+/* ----- Specimen tab ----- */
+const SUBGRP=/^(MRSA|MSSA|MRCNS|MSCNS)$/i;
+const isSub=r=>SUBGRP.test(String(r.organism).trim());
+const sumIso=a=>a.reduce((s,r)=>s+(+r.isolates||0),0);
+const track=(w,c)=>`<div class="track"><div style="width:${Math.max(w,1)}%;background:${c}"></div></div>`;
+const GCOL={N:'#db2777',P:'#7c3aed'};
+
+function renderSpList(){
+  const q=$('#qSp').value.trim().toLowerCase();
+  let html=`<div class="item ${!ui.sp?'active':''}" data-sp=""><span>📊 ภาพรวมทุกสิ่งส่งตรวจ</span></div>`;
+  specimens().forEach(s=>{
+    const rs=DB.records.filter(r=>r.specimen===s);const main=rs.filter(r=>!isSub(r));
+    const byName=!q||s.toLowerCase().includes(q);
+    const hits=q&&!byName?rs.filter(r=>r.organism.toLowerCase().includes(q)).map(r=>r.organism):[];
+    if(!byName&&!hits.length)return;
+    html+=`<div class="item ${s===ui.sp?'active':''}" data-sp="${esc(s)}"><span>🧪 ${esc(s)}${hits.length?`<br><span class="hit">พบ: <i>${hits.map(esc).join(', ')}</i></span>`:''}</span><small>${main.length} เชื้อ · ${sumIso(main).toLocaleString()}</small></div>`;
+  });
+  $('#spList').innerHTML=html;
+}
+
+function spOverview(){
+  const totAll=sumIso(DB.records.filter(r=>!isSub(r)))||1;
+  const rows=specimens().map(s=>{
+    const m=DB.records.filter(r=>r.specimen===s&&!isSub(r));const iso=sumIso(m);
+    const gn=sumIso(m.filter(r=>r.gram==='N'));
+    return {s,iso,k:m.length,gn:iso?gn/iso*100:0,top:[...m].sort((a,b)=>b.isolates-a.isolates).slice(0,3)};
+  }).sort((a,b)=>b.iso-a.iso);
+  return `<h2>📊 ภาพรวมตามสิ่งส่งตรวจ</h2>
+  <div style="color:var(--muted)">เลือกสิ่งส่งตรวจจากรายการด้านซ้าย เพื่อดูเชื้อที่พบและความไวของยา</div>
+  <div style="overflow:auto;margin-top:10px"><table><thead><tr><th>สิ่งส่งตรวจ</th><th>Isolates</th><th>สัดส่วน</th><th>ชนิดเชื้อ</th><th>Gram − / +</th><th>เชื้อที่พบบ่อย 3 อันดับ</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td><span class="link" data-sp="${esc(r.s)}">${esc(r.s)}</span></td>
+    <td>${r.iso.toLocaleString()}</td>
+    <td style="min-width:130px">${track(r.iso/totAll*100,'#0f766e')}<small>${fmt(r.iso/totAll*100)}%</small></td>
+    <td>${r.k}</td>
+    <td style="min-width:110px">${track(r.gn,GCOL.N)}<small>${Math.round(r.gn)}% / ${Math.round(100-r.gn)}%</small></td>
+    <td style="font-size:13px">${r.top.map(o=>`<i class="link" data-org="${esc(o.organism)}" data-spec="${esc(r.s)}">${esc(o.organism)}</i> (${o.isolates})`).join('<br>')}</td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+
+function renderSpDetail(){
+  const el=$('#spDetail');
+  const all=DB.records.filter(r=>r.specimen===ui.sp);
+  if(!ui.sp||!all.length){ui.sp=null;el.innerHTML=spOverview();return}
+  const dd=D();
+  const main=all.filter(r=>!isSub(r));const tot=sumIso(main)||1;
+  const gN=sumIso(main.filter(r=>r.gram==='N'));
+  const recs=all.filter(r=>ui.spGram==='ALL'||r.gram===ui.spGram);
+  const orgs=recs.filter(r=>!isSub(r)).sort((a,b)=>b.isolates-a.isolates);
+  const subs=recs.filter(isSub);
+  const maxIso=Math.max(1,...orgs.map(o=>+o.isolates||0));
+  const totF=sumIso(orgs)||1;
+
+  const cov={};
+  orgs.forEach(r=>Object.entries(r.abx).forEach(([c,v])=>{
+    if(!v.n)return;const o=cov[c]||(cov[c]={s:0,n:0,k:0,iso:0,low:[]});
+    o.s+=v.p*v.n;o.n+=v.n;o.k++;o.iso+=+r.isolates||0;if(v.p<TH.mid)o.low.push(r.organism);
+  }));
+  const covArr=Object.entries(cov).map(([c,o])=>({c,...o,p:o.s/o.n,share:o.iso/totF}))
+    .sort((a,b)=>(a.share>=0.3?0:1)-(b.share>=0.3?0:1)||b.p-a.p||b.n-a.n);
+
+  el.innerHTML=`<div class="row"><h2 style="margin:0">🧪 ${esc(ui.sp)}</h2><div class="spacer"></div>
+     <button class="btn sec" data-mx="${esc(ui.sp)}">ดูตาราง Antibiogram</button></div>
+   <div class="kpis">
+     <div class="kpi"><b>${tot.toLocaleString()}</b><small>isolates</small></div>
+     <div class="kpi"><b>${main.length}</b><small>ชนิดเชื้อ</small></div>
+     <div class="kpi"><b style="color:${GCOL.N}">${Math.round(gN/tot*100)}%</b><small>Gram-negative</small></div>
+     <div class="kpi"><b style="color:${GCOL.P}">${Math.round(100-gN/tot*100)}%</b><small>Gram-positive</small></div>
+   </div>
+   <div class="filters">${['ALL','N','P'].map(g=>`<button data-spg="${g}" class="${ui.spGram===g?'on':''}">${g==='ALL'?'ทั้งหมด':g==='N'?'Gram −':'Gram +'}</button>`).join('')}</div>
+
+   <h3>เชื้อที่พบ (เรียงตามจำนวน)</h3>
+   ${orgs.map(o=>`<div class="hbar"><i class="link" data-org="${esc(o.organism)}" data-spec="${esc(ui.sp)}">${esc(o.organism)}</i>
+     ${track(o.isolates/maxIso*100,GCOL[o.gram]||'#64748b')}
+     <span style="text-align:right">${o.isolates} <small style="color:var(--muted)">(${fmt(o.isolates/tot*100)}%)</small></span></div>`).join('')||empty('ไม่มีข้อมูล')}
+   ${subs.length?`<div style="font-size:13px;color:var(--muted);margin-top:6px">กลุ่มย่อย (ไม่นับซ้ำในยอดรวม): ${subs.map(s=>`<span class="link" data-org="${esc(s.organism)}" data-spec="${esc(ui.sp)}">${esc(s.organism)}</span> (${s.isolates})`).join(' · ')}</div>`:''}
+
+   <h3>ความไวโดยรวมของยาใน ${esc(ui.sp)}</h3>
+   <div class="warn">ค่า %S เฉลี่ยคิดจากเชื้อที่ทดสอบยานั้นเท่านั้น โดยเชื้อที่ทดสอบมากมีน้ำหนักมากกว่า เชื้อที่ไม่ได้ทดสอบ (เช่น เชื้อที่ดื้อยานั้นโดยธรรมชาติ) จะไม่ถูกนับ ค่าจึงอาจสูงกว่าความเป็นจริง ให้ดูคอลัมน์ "ทดสอบใน" ประกอบด้วย ยาที่ทดสอบในเชื้อน้อยกว่า 30% ของ isolates จะอยู่ท้ายตาราง</div>
+   ${covArr.length?`<div style="overflow:auto"><table><thead><tr><th>ยาต้านจุลชีพ</th><th>%S เฉลี่ย (n)</th><th>ทดสอบใน</th><th>เชื้อที่ไวต่ำกว่า ${TH.mid}%</th></tr></thead><tbody>
+   ${covArr.map(o=>`<tr${o.share<0.3?' style="opacity:.6"':''}>
+     <td><span class="link" data-drug="${o.c}" data-spec="${esc(ui.sp)}">${esc(dd[o.c]?.n||o.c)}</span><br><small style="color:var(--muted)">${esc(dd[o.c]?.c||'อื่นๆ')}</small></td>
+     <td>${cell({p:o.p,n:o.n})}</td>
+     <td style="font-size:13px">${o.k}/${orgs.length} เชื้อ<br><small style="color:var(--muted)">${fmt(o.share*100)}% ของ isolates</small></td>
+     <td style="font-size:13px">${o.low.slice(0,3).map(x=>`<i>${esc(x)}</i>`).join(', ')}${o.low.length>3?` +${o.low.length-3}`:''}</td></tr>`).join('')}
+   </tbody></table></div>`:empty('ไม่มีข้อมูลยา')}`;
+}
+
+/* ----- Matrix ----- */
+function renderMatrix(){
+  const dd=D();const recs=DB.records.filter(r=>r.specimen===ui.mxSpec&&(ui.mxGram==='ALL'||r.gram===ui.mxGram)).sort((a,b)=>a.gram.localeCompare(b.gram));
+  if(!recs.length){$('#mx').innerHTML=empty('ไม่มีข้อมูล');return}
+  const codes=orderedCodes(new Set(recs.flatMap(r=>Object.keys(r.abx))));
+  $('#mx').innerHTML=`<table class="mx"><thead><tr><th class="org">Organism</th><th>N</th>${codes.map(c=>`<th class="v" title="${esc(dd[c]?.c)}">${esc(dd[c]?.n||c)}</th>`).join('')}</tr></thead><tbody>
+   ${recs.map(r=>`<tr><td class="org"><span class="link" data-org="${esc(r.organism)}">${esc(r.organism)}</span></td><td>${r.isolates}</td>${codes.map(c=>{
+     if(isIntrinsic(r.organism, c)) return `<td class="c intr" title="Intrinsic Resistance">R</td>`;
+     const v=r.abx[c];
+     return v?`<td class="c ${lvl(v.p)} ${v.n<30?'few':''}" title="${esc(dd[c]?.n||c)}: ${fmt(v.p)}% (n=${v.n})">${Math.round(v.p)}</td>`:'<td class="c"></td>';
+   }).join('')}</tr>`).join('')}</tbody></table>`;
+}
+
+function renderTab(){
+  ['org','drug','sp','mx'].forEach(t=>$('#tab-'+t).hidden=t!==ui.tab);
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===ui.tab));
+  document.querySelectorAll('#gramF button').forEach(b=>b.classList.toggle('on',b.dataset.g===ui.gram));
+  $('#specWrap').style.visibility=['org','drug'].includes(ui.tab)?'visible':'hidden';
+  if(ui.tab==='org'){renderOrgList();renderOrgDetail()}
+  if(ui.tab==='drug'){renderDrugList();renderDrugDetail()}
+  if(ui.tab==='sp'){renderSpList();renderSpDetail()}
+  if(ui.tab==='mx')renderMatrix();
+}
+function renderAll(){renderHeader();renderSpecSel();renderTab()}
+
+/* ================= EVENTS ================= */
+document.addEventListener('click',e=>{
+  const tabEl=e.target.closest('[data-tab]');
+  if(tabEl){
+    ui.tab=tabEl.dataset.tab;
+    renderTab();
+    return;
+  }
+
+  const t=e.target.closest('[data-org],[data-drug],[data-g],[data-sp],[data-spg],[data-mx]');
+  if(!t) return;
+  const d=t.dataset;
+  if(d.spec!==undefined){ui.spec=d.spec;renderSpecSel()}
+  if(d.sp!==undefined){ui.sp=d.sp||null;renderSpList();renderSpDetail();return}
+  if(d.spg){ui.spGram=d.spg;renderSpDetail();return}
+  if(d.mx){ui.mxSpec=d.mx;ui.tab='mx';renderSpecSel();renderTab();return}
+  if(d.org!==undefined){ui.org=d.org;ui.tab='org';renderTab();window.scrollTo({top:0,behavior:'smooth'});return}
+  if(d.drug){ui.drug=d.drug;ui.tab='drug';renderTab();window.scrollTo({top:0,behavior:'smooth'});return}
+  if(d.g){
+    if(t.closest('#mxGram')){
+      ui.mxGram=d.g;
+      document.querySelectorAll('#mxGram button').forEach(b=>b.classList.toggle('on',b===t));
+      renderMatrix();
+    }else{
+      ui.gram=d.g;
+      renderTab();
+    }
+  }
+});
+
+$('#spec').onchange=e=>{ui.spec=e.target.value;renderTab()};
+$('#mxSpec').onchange=e=>{ui.mxSpec=e.target.value;renderMatrix()};
+$('#qOrg').oninput=renderOrgList;$('#qDrug').oninput=renderDrugList;$('#qSp').oninput=renderSpList;
+
+renderAll();
+</script>
+</body>
+</html>
